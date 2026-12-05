@@ -1,35 +1,3 @@
-<!--
-Sync Impact Report
-==================
-Version change: (plantilla sin ratificar) → 1.0.0
-Bump rationale: primera ratificación; todos los placeholders se sustituyen por contenido concreto.
-
-Modified principles (placeholder → título definitivo):
-  - [PRINCIPLE_1_NAME] → I. API-First (NO NEGOCIABLE)
-  - [PRINCIPLE_2_NAME] → II. Test-First / TDD (NO NEGOCIABLE)
-  - [PRINCIPLE_3_NAME] → III. Arquitectura Hexagonal con módulos Maven (NO NEGOCIABLE)
-  - [PRINCIPLE_4_NAME] → IV. Stack tecnológico y gestión con Maven
-  - [PRINCIPLE_5_NAME] → V. Contenerización con Docker
-
-Added sections:
-  - Principios VI. Seguridad y privacidad, VII. Observabilidad y rendimiento, VIII. Simplicidad
-    (la plantilla traía 5 principios; el proyecto define 8)
-  - Contexto del producto y restricciones de dominio (SECTION_2)
-  - Flujo de desarrollo y puertas de calidad (SECTION_3), incluida la Definición de Hecho
-
-Removed sections: ninguna.
-
-Templates (no modificados por este comando; leen la constitución en tiempo de ejecución):
-  - .specify/templates/plan-template.md: su "Constitution Check" debe evaluar los principios I–VIII
-  - .specify/templates/spec-template.md, tasks-template.md: sin cambios requeridos
-
-Follow-up TODOs: ninguno bloqueante.
-  - Nota: openapi-generator no genera código desde AsyncAPI; la herramienta de validación/generación
-    de los payloads STOMP (AsyncAPI) se decide y justifica en el primer plan (Principio IV).
-
-Este informe es material temporal de revisión: eliminarlo antes de hacer commit.
--->
-
 # GymChat Constitution
 
 GymChat es un sistema de mensajería en tiempo real para un gimnasio: socios, entrenadores,
