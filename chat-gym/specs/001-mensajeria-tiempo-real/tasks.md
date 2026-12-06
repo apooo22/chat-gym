@@ -48,21 +48,21 @@ Las migraciones tienen versión fija por fase para evitar choques al trabajar en
 
 **Purpose**: proyecto Maven multi-módulo, contratos y puertas de calidad (Principios I, III, IV).
 
-- [ ] T001 Crear `pom.xml` padre `gymchat-parent` (packaging=pom) con los módulos `gymchat-contracts`, `gymchat-domain`, `gymchat-application`, `gymchat-adapter-in-rest`, `gymchat-adapter-in-websocket`, `gymchat-adapter-out-persistence`, `gymchat-bootstrap` y un `pom.xml` mínimo en cada módulo con las dependencias entre módulos del [plan.md](plan.md) (sin `gymchat-adapter-out-notification`, R-16)
-- [ ] T002 Generar Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`) con Maven 3.9.x y versionarlo
-- [ ] T003 Configurar en `pom.xml` padre: `maven.compiler.release=25`, import del BOM `spring-boot-dependencies` 4.0.x en `<dependencyManagement>`, todas las versiones en `<properties>`/`<dependencyManagement>`/`<pluginManagement>` (R-01) y las dependencias de test justificadas en [plan.md](plan.md)
-- [ ] T004 Configurar `maven-enforcer-plugin` en `pom.xml` padre: `requireJavaVersion [25,)`, `requireMavenVersion [3.9,)`, `dependencyConvergence`, `banDuplicatePomDependencyVersions`, `requireReleaseDeps` (perfil release) y `bannedDependencies` (`org.springframework*`, `jakarta.persistence*`, `com.fasterxml.jackson*`) aplicado en `gymchat-domain/pom.xml` y `gymchat-application/pom.xml`
-- [ ] T005 [P] Configurar `spotless-maven-plugin` (formato Java y POM, check en `verify`) en `pom.xml` padre
-- [ ] T006 [P] Configurar `maven-checkstyle-plugin` con `config/checkstyle/checkstyle.xml` (falla el build) en `pom.xml` padre
-- [ ] T007 [P] Configurar `maven-surefire-plugin` (`*Test`) y `maven-failsafe-plugin` (`*IT`, `integration-test`/`verify`) en `pom.xml` padre
-- [ ] T008 [P] Configurar `jacoco-maven-plugin` con `check` (≥ 90 % en `gymchat-domain` y `gymchat-application`) y `report-aggregate` (≥ 80 % global) en `pom.xml` padre y `gymchat-bootstrap/pom.xml`
-- [ ] T009 [P] Configurar perfiles `mutation` (`pitest-maven` sobre `gymchat-domain`, umbral 75 %), `security` (`dependency-check-maven`, `failBuildOnCVSS=7`) y `docker` en `pom.xml` padre
-- [ ] T010 Copiar los contratos a `gymchat-contracts/src/main/resources/api/gymchat-api.yaml` y `gymchat-contracts/src/main/resources/api/gymchat-realtime.yaml` desde [contracts/](contracts/) y completar las descripciones de operación, `tags`, `contact` y `license` para eliminar los 41 avisos de Spectral
-- [ ] T011 Configurar `openapi-generator-maven-plugin` en `gymchat-contracts/pom.xml` (fase `generate-sources`, `interfaceOnly=true`, `useJakartaEe=true`, `useBeanValidation=true`, salida en `target/generated-sources`, paquetes `com.gymchat.contracts.api` y `com.gymchat.contracts.model`) (R-02)
-- [ ] T012 [P] Crear `.spectral.yaml` (`spectral:oas`, `spectral:asyncapi`) y el pipeline `.github/workflows/ci.yml` con el orden: Spectral → `./mvnw clean verify` → build de imagen → Trivy (Constitución §Flujo)
-- [ ] T013 [P] Crear `.gitignore` de Maven (`target/`, sin ignorar `.mvn/wrapper/`) y `.editorconfig`
-- [ ] T014 Crear `bootstrap/GymChatApplication.java` (`@SpringBootApplication`), `gymchat-bootstrap/src/main/resources/application.yaml` (`ddl-auto=validate`, datasource y JWT issuer por variables de entorno) y declarar `spring-boot-maven-plugin` solo en `gymchat-bootstrap/pom.xml`
-- [ ] T015 Crear test ArchUnit `bootstrap/architecture/HexagonalArchitectureTest.java` (en tests de bootstrap): dominio y aplicación sin Spring/JPA/Jackson, ningún adaptador depende de otro, convenciones de paquetes `com.gymchat.<capa>`
+- [X] T001 Crear `pom.xml` padre `gymchat-parent` (packaging=pom) con los módulos `gymchat-contracts`, `gymchat-domain`, `gymchat-application`, `gymchat-adapter-in-rest`, `gymchat-adapter-in-websocket`, `gymchat-adapter-out-persistence`, `gymchat-bootstrap` y un `pom.xml` mínimo en cada módulo con las dependencias entre módulos del [plan.md](plan.md) (sin `gymchat-adapter-out-notification`, R-16)
+- [X] T002 Generar Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`) con Maven 3.9.x y versionarlo
+- [X] T003 Configurar en `pom.xml` padre: `maven.compiler.release=25`, import del BOM `spring-boot-dependencies` 4.0.x en `<dependencyManagement>`, todas las versiones en `<properties>`/`<dependencyManagement>`/`<pluginManagement>` (R-01) y las dependencias de test justificadas en [plan.md](plan.md)
+- [X] T004 Configurar `maven-enforcer-plugin` en `pom.xml` padre: `requireJavaVersion [25,)`, `requireMavenVersion [3.9,)`, `dependencyConvergence`, `banDuplicatePomDependencyVersions`, `requireReleaseDeps` (perfil release) y `bannedDependencies` (`org.springframework*`, `jakarta.persistence*`, `com.fasterxml.jackson*`) aplicado en `gymchat-domain/pom.xml` y `gymchat-application/pom.xml`
+- [X] T005 [P] Configurar `spotless-maven-plugin` (formato Java y POM, check en `verify`) en `pom.xml` padre
+- [X] T006 [P] Configurar `maven-checkstyle-plugin` con `config/checkstyle/checkstyle.xml` (falla el build) en `pom.xml` padre
+- [X] T007 [P] Configurar `maven-surefire-plugin` (`*Test`) y `maven-failsafe-plugin` (`*IT`, `integration-test`/`verify`) en `pom.xml` padre
+- [X] T008 [P] Configurar `jacoco-maven-plugin` con `check` (≥ 90 % en `gymchat-domain` y `gymchat-application`) y `report-aggregate` (≥ 80 % global) en `pom.xml` padre y `gymchat-bootstrap/pom.xml`
+- [X] T009 [P] Configurar perfiles `mutation` (`pitest-maven` sobre `gymchat-domain`, umbral 75 %), `security` (`dependency-check-maven`, `failBuildOnCVSS=7`) y `docker` en `pom.xml` padre
+- [X] T010 Copiar los contratos a `gymchat-contracts/src/main/resources/api/gymchat-api.yaml` y `gymchat-contracts/src/main/resources/api/gymchat-realtime.yaml` desde [contracts/](contracts/) y completar las descripciones de operación, `tags`, `contact` y `license` para eliminar los 41 avisos de Spectral
+- [X] T011 Configurar `openapi-generator-maven-plugin` en `gymchat-contracts/pom.xml` (fase `generate-sources`, `interfaceOnly=true`, `useJakartaEe=true`, `useBeanValidation=true`, salida en `target/generated-sources`, paquetes `com.gymchat.contracts.api` y `com.gymchat.contracts.model`) (R-02)
+- [X] T012 [P] Crear `.spectral.yaml` (`spectral:oas`, `spectral:asyncapi`) y el pipeline `.github/workflows/ci.yml` con el orden: Spectral → `./mvnw clean verify` → build de imagen → Trivy (Constitución §Flujo)
+- [X] T013 [P] Crear `.gitignore` de Maven (`target/`, sin ignorar `.mvn/wrapper/`) y `.editorconfig`
+- [X] T014 Crear `bootstrap/GymChatApplication.java` (`@SpringBootApplication`), `gymchat-bootstrap/src/main/resources/application.yaml` (`ddl-auto=validate`, datasource y JWT issuer por variables de entorno) y declarar `spring-boot-maven-plugin` solo en `gymchat-bootstrap/pom.xml`
+- [X] T015 Crear test ArchUnit `bootstrap/architecture/HexagonalArchitectureTest.java` (en tests de bootstrap): dominio y aplicación sin Spring/JPA/Jackson, ningún adaptador depende de otro, convenciones de paquetes `com.gymchat.<capa>`
 
 **Checkpoint Setup (TCP-001)**: `npx @stoplight/spectral-cli lint` sin errores ni avisos y `./mvnw clean verify` en verde con el proyecto vacío.
 
@@ -76,34 +76,46 @@ Las migraciones tienen versión fija por fase para evitar choques al trabajar en
 
 ### Tests primero (Red)
 
-- [ ] T016 [P] Tests de value objects en `domain/user/UserIdTest.java`, `domain/user/ActorTest.java`, `domain/conversation/ConversationIdTest.java`, `domain/message/MessageIdTest.java`, `domain/message/SequenceTest.java`, `domain/shared/ReasonTest.java` (reglas de data-model.md §1: `UserId`, `ConversationId`, `MessageId`, `Sequence`, `Reason`, `Actor`)
-- [ ] T017 [P] Test del limitador en `application/ratelimit/TokenBucketRateLimiterTest.java` (30 mensajes/min, 20 adjuntos/h, 10 reportes/h configurables, con `Clock` fijo; R-13)
-- [ ] T018 [P] Tests de sincronización en `application/service/SyncGymUserServiceTest.java` y `application/service/SyncTrainerRelationshipServiceTest.java` (idempotencia por `eventId`, alta en el canal de avisos al activar usuario; data-model.md `GymUser.role`, `GymUser.active`)
-- [ ] T019 [P] Test de integración `persistence/FoundationPersistenceIT.java` (Testcontainers PostgreSQL 16): Flyway aplica `V1`, `gym_users`, `trainer_relationships`, `audit_events`, `integration_events` y el canal `INSTITUTIONAL` existen
-- [ ] T020 [P] Test de contrato `rest/integration/IntegrationApiIT.java`: `PUT /integrations/users/{userId}` y `PUT|DELETE /integrations/trainer-relationships/{trainerId}/{memberId}` contra el OpenAPI, con scope `gymchat.integration` y 403 sin él
-- [ ] T021 [P] Test `rest/error/ProblemDetailsIT.java`: errores de dominio → `application/problem+json` con `type` de R-18 y `correlationId`
-- [ ] T022 [P] Test `ws/StompAuthenticationIT.java`: CONNECT sin JWT o con JWT inválido es rechazado; con JWT válido queda autenticado y recibe en `/user/queue/errors`
+- [X] T016 [P] Tests de value objects en `domain/user/UserIdTest.java`, `domain/user/ActorTest.java`, `domain/conversation/ConversationIdTest.java`, `domain/message/MessageIdTest.java`, `domain/message/SequenceTest.java`, `domain/shared/ReasonTest.java` (reglas de data-model.md §1: `UserId`, `ConversationId`, `MessageId`, `Sequence`, `Reason`, `Actor`)
+- [X] T017 [P] Test del limitador en `application/ratelimit/TokenBucketRateLimiterTest.java` (30 mensajes/min, 20 adjuntos/h, 10 reportes/h configurables, con `Clock` fijo; R-13)
+- [X] T018 [P] Tests de sincronización en `application/service/SyncGymUserServiceTest.java` y `application/service/SyncTrainerRelationshipServiceTest.java` (idempotencia por `eventId`, alta en el canal de avisos al activar usuario; data-model.md `GymUser.role`, `GymUser.active`)
+- [X] T019 [P] Test de integración `persistence/FoundationPersistenceIT.java` (Testcontainers PostgreSQL 16): Flyway aplica `V1`, `gym_users`, `trainer_relationships`, `audit_events`, `integration_events` y el canal `INSTITUTIONAL` existen
+- [X] T020 [P] Test de contrato `rest/integration/IntegrationApiIT.java`: `PUT /integrations/users/{userId}` y `PUT|DELETE /integrations/trainer-relationships/{trainerId}/{memberId}` contra el OpenAPI, con scope `gymchat.integration` y 403 sin él
+- [X] T021 [P] Test `rest/error/ProblemDetailsIT.java`: errores de dominio → `application/problem+json` con `type` de R-18 y `correlationId`
+- [X] T022 [P] Test `ws/StompAuthenticationIT.java`: CONNECT sin JWT o con JWT inválido es rechazado; con JWT válido queda autenticado y recibe en `/user/queue/errors`
 
 ### Implementación
 
-- [ ] T023 [P] Implementar value objects como `record` en `domain/user/UserId.java`, `domain/user/Role.java`, `domain/user/Actor.java`, `domain/conversation/ConversationId.java`, `domain/message/MessageId.java`, `domain/message/Sequence.java`, `domain/shared/Reason.java` (data-model.md §1 `UserId`, `Role`, `Actor`, `ConversationId`, `MessageId`, `Sequence`, `Reason`)
-- [ ] T024 [P] Crear `domain/event/DomainEvent.java` (sealed interface) y `domain/shared/DomainException.java` con subtipos tipados (`ForbiddenException`, `PairNotAllowedException`, `ConversationNotWritableException`, `UserBlockedException`, `InvalidAttachmentException`, `RateLimitedException`)
-- [ ] T025 [P] Crear `domain/user/GymUser.java` y `domain/user/TrainerRelationship.java` (data-model.md `GymUser.userId`, `GymUser.displayName`, `GymUser.role`, `GymUser.active`, `GymUser.erased`)
-- [ ] T026 Crear puertos de salida base en `application/port/out/UserDirectory.java`, `application/port/out/AuditLog.java`, `application/port/out/EventPublisher.java`, `application/port/out/ClockPort.java`, `application/port/out/IntegrationEventLog.java`
-- [ ] T027 [P] Implementar `application/ratelimit/TokenBucketRateLimiter.java` y `application/ratelimit/RateLimitPolicy.java` (R-13)
-- [ ] T028 Implementar `application/port/in/SyncGymUserUseCase.java`, `application/port/in/SyncTrainerRelationshipUseCase.java` y sus servicios en `application/service/SyncGymUserService.java`, `application/service/SyncTrainerRelationshipService.java` (R-05)
-- [ ] T029 Crear migración `migration/V1__foundation.sql`: `gym_users`, `trainer_relationships`, `audit_events` (solo inserciones), `integration_events` y fila del canal de avisos en `conversations` (crear aquí la tabla `conversations` con las columnas de data-model.md `Conversation.kind`, `Conversation.groupType`, `Conversation.name`, `Conversation.classRef`, `Conversation.state`, `Conversation.lastSeq`, `Conversation.lastMessageAt`, `Conversation.createdBy`) (R-09, R-14)
-- [ ] T030 [P] Implementar entidades JPA, repositorios Spring Data y mappers MapStruct en `persistence/user/` (`GymUserEntity`, `GymUserJpaRepository`, `JpaUserDirectory`, `GymUserMapper`) y `persistence/audit/` (`AuditEventEntity`, `JpaAuditLog`) (data-model.md `AuditEvent.type`, `AuditEvent.actor`, `AuditEvent.reason`)
-- [ ] T031 [P] Implementar `persistence/integration/JpaIntegrationEventLog.java` (tabla `integration_events`, idempotencia R-05)
-- [ ] T032 Configurar seguridad en `bootstrap/security/SecurityConfig.java`: OAuth2 Resource Server JWT, rol desde claim `roles`, scope `gymchat.integration` para `/api/v1/integrations/**`, TLS exigido fuera de `local`
-- [ ] T033 [P] Implementar `rest/error/ProblemDetailsAdvice.java` (mapeo de `DomainException` a RFC 9457 con los `type` de R-18) y `rest/support/CurrentUser.java`
-- [ ] T034 [P] Implementar `rest/integration/IntegrationController.java` (interfaz generada `IntegrationsApi`: usuarios y relaciones)
-- [ ] T035 Configurar STOMP en `ws/config/WebSocketConfig.java` (endpoint `/ws`, simple broker `/queue`, prefijo `/app`, destinos `/user`, heartbeat 10 s) y `ws/security/JwtChannelInterceptor.java` (JWT en CONNECT) (R-03, R-11)
-- [ ] T036 [P] Implementar `ws/error/StompErrorHandler.java` (errores a `/user/queue/errors` con `RealtimeError`) y `ws/publish/StompEventPublisher.java` (implementa `EventPublisher`, envía a `/user/queue/events`)
-- [ ] T037 [P] Configurar correlation-id en `bootstrap/observability/CorrelationIdFilter.java` (cabecera `X-Correlation-Id`, MDC) y su equivalente STOMP en `ws/observability/CorrelationIdChannelInterceptor.java`; logs JSON con `logging.structured.format.console=ecs` en `application.yaml` (R-20)
-- [ ] T038 Wiring de casos de uso en `bootstrap/config/ApplicationConfig.java` (beans de servicios de aplicación, `Clock`, `RateLimitPolicy` desde `gymchat.rate-limits.*`)
+- [X] T023 [P] Implementar value objects como `record` en `domain/user/UserId.java`, `domain/user/Role.java`, `domain/user/Actor.java`, `domain/conversation/ConversationId.java`, `domain/message/MessageId.java`, `domain/message/Sequence.java`, `domain/shared/Reason.java` (data-model.md §1 `UserId`, `Role`, `Actor`, `ConversationId`, `MessageId`, `Sequence`, `Reason`)
+- [X] T024 [P] Crear `domain/event/DomainEvent.java` (sealed interface) y `domain/shared/DomainException.java` con subtipos tipados (`ForbiddenException`, `PairNotAllowedException`, `ConversationNotWritableException`, `UserBlockedException`, `InvalidAttachmentException`, `RateLimitedException`)
+- [X] T025 [P] Crear `domain/user/GymUser.java` y `domain/user/TrainerRelationship.java` (data-model.md `GymUser.userId`, `GymUser.displayName`, `GymUser.role`, `GymUser.active`, `GymUser.erased`)
+- [X] T026 Crear puertos de salida base en `application/port/out/UserDirectory.java`, `application/port/out/AuditLog.java`, `application/port/out/EventPublisher.java`, `application/port/out/ClockPort.java`, `application/port/out/IntegrationEventLog.java`
+- [X] T027 [P] Implementar `application/ratelimit/TokenBucketRateLimiter.java` y `application/ratelimit/RateLimitPolicy.java` (R-13)
+- [X] T028 Implementar `application/port/in/SyncGymUserUseCase.java`, `application/port/in/SyncTrainerRelationshipUseCase.java` y sus servicios en `application/service/SyncGymUserService.java`, `application/service/SyncTrainerRelationshipService.java` (R-05)
+- [X] T029 Crear migración `migration/V1__foundation.sql`: `gym_users`, `trainer_relationships`, `audit_events` (solo inserciones), `integration_events` y fila del canal de avisos en `conversations` (crear aquí la tabla `conversations` con las columnas de data-model.md `Conversation.kind`, `Conversation.groupType`, `Conversation.name`, `Conversation.classRef`, `Conversation.state`, `Conversation.lastSeq`, `Conversation.lastMessageAt`, `Conversation.createdBy`) (R-09, R-14)
+- [X] T030 [P] Implementar entidades JPA, repositorios Spring Data y mappers MapStruct en `persistence/user/` (`GymUserEntity`, `GymUserJpaRepository`, `JpaUserDirectory`, `GymUserMapper`) y `persistence/audit/` (`AuditEventEntity`, `JpaAuditLog`) (data-model.md `AuditEvent.type`, `AuditEvent.actor`, `AuditEvent.reason`)
+- [X] T031 [P] Implementar `persistence/integration/JpaIntegrationEventLog.java` (tabla `integration_events`, idempotencia R-05)
+- [X] T032 Configurar seguridad en `bootstrap/security/SecurityConfig.java`: OAuth2 Resource Server JWT, rol desde claim `roles`, scope `gymchat.integration` para `/api/v1/integrations/**`, TLS exigido fuera de `local`
+- [X] T033 [P] Implementar `rest/error/ProblemDetailsAdvice.java` (mapeo de `DomainException` a RFC 9457 con los `type` de R-18) y `rest/support/CurrentUser.java`
+- [X] T034 [P] Implementar `rest/integration/IntegrationController.java` (interfaz generada `IntegrationsApi`: usuarios y relaciones)
+- [X] T035 Configurar STOMP en `ws/config/WebSocketConfig.java` (endpoint `/ws`, simple broker `/queue`, prefijo `/app`, destinos `/user`, heartbeat 10 s) y `ws/security/JwtChannelInterceptor.java` (JWT en CONNECT) (R-03, R-11)
+- [X] T036 [P] Implementar `ws/error/StompErrorHandler.java` (errores a `/user/queue/errors` con `RealtimeError`) y `ws/publish/StompEventPublisher.java` (implementa `EventPublisher`, envía a `/user/queue/events`)
+- [X] T037 [P] Configurar correlation-id en `bootstrap/observability/CorrelationIdFilter.java` (cabecera `X-Correlation-Id`, MDC) y su equivalente STOMP en `ws/observability/CorrelationIdChannelInterceptor.java`; logs JSON con `logging.structured.format.console=ecs` en `application.yaml` (R-20)
+- [X] T038 Wiring de casos de uso en `bootstrap/config/ApplicationConfig.java` (beans de servicios de aplicación, `Clock`, `RateLimitPolicy` desde `gymchat.rate-limits.*`)
 
 **Checkpoint Fundacional (TCP-002, TCP-003)**: dominio compila sin Spring (Enforcer), ArchUnit en verde, T016–T022 en verde.
+
+**Notas de implementación (Fases 1 y 2)**: desviaciones respecto al texto de las tareas, ya aplicadas:
+
+- T003: se usa Spring Boot 4.2.0 (última estable; Framework 7.1, Security 7.2, Jackson 3) en lugar de 4.0.x.
+- T012: el workflow vive en `.github/workflows/ci.yml` de la raíz del repositorio git (GitHub solo lee esa ruta) y trabaja en `chat-gym/`.
+- T024: `DomainEvent` aún no es `sealed`: no hay eventos concretos hasta US1/US2; se sellará cuando existan.
+- T029: `participants` se crea en V1 (no en V2) porque la sincronización de usuarios ya registra la pertenencia al canal de avisos (R-09). La V2 de T046 solo añadirá `private_pairs`.
+- T030: los adaptadores JPA hacen `saveAndFlush` porque otros adaptadores escriben por JDBC en la misma transacción (FK `participants → gym_users`). `PersistenceConfig` declara `@EntityScan`/`@EnableJpaRepositories` del propio adaptador.
+- T031: implementado como `JdbcIntegrationEventLog` (`insert … on conflict do nothing`), sin entidad JPA.
+- T032: cada adaptador declara su cadena de seguridad (`rest/security/RestSecurityConfig` para `/api/**`, `ws/security/WebSocketSecurityConfig` para `/ws/**`); `bootstrap/security/SecurityConfig` aporta el `JwtAuthenticationConverter` (claim `roles` → `ROLE_x`, scopes → `SCOPE_x`), la cadena de Actuator (solo sondas públicas) y una cadena final que deniega todo lo demás. El TLS se exige con `gymchat.security.require-https`.
+- T033: estados HTTP de R-18: `invalid-value` 400, `forbidden`/`user-blocked` 403, `not-found` 404, `conversation-archived` 409, `pair-not-allowed`/`attachment-invalid` 422, `rate-limited` 429, `unauthorized` 401, `internal-error` 500 (sin detalles internos).
+- T038: los casos de uso se envuelven en transacciones con proxies JDK sobre su interfaz (`bootstrap/config/TransactionalUseCases`), sin anotar la capa de aplicación.
 
 ---
 

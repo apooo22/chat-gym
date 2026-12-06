@@ -1,0 +1,19 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.properties
+
+# Java
+*.class
+*.log
+hs_err_pid*
+
+# IDE / SO
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Entorno local (sin secretos en el repositorio, Principio V)
+.env
+.env.*

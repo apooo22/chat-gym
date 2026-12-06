@@ -1,0 +1,11 @@
+# T012: validación de contratos en CI (Principio I)
+extends:
+  - spectral:oas
+  - spectral:asyncapi
+rules:
+  # Los esquemas de tiempo real se definen en el OpenAPI y los usa gymchat-realtime.yaml (R-02)
+  oas3-unused-component: off
+  # La constitución fija AsyncAPI 3.0
+  asyncapi-latest-version: off
+  # No hay correo ni URL públicos de contacto todavía
+  asyncapi-info-contact-properties: off

@@ -1,0 +1,48 @@
+# Configuración por variables de entorno (12-Factor, Principio V). Sin secretos en el repositorio.
+spring:
+  application:
+    name: gymchat
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gymchat}
+    username: ${DB_USERNAME:gymchat}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/gymchat}
+
+server:
+  forward-headers-strategy: framework
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+gymchat:
+  security:
+    require-https: ${GYMCHAT_REQUIRE_HTTPS:false}
+  rate-limits:
+    send-message-per-minute: 30
+    upload-attachment-per-hour: 20
+    report-per-hour: 10

@@ -1,0 +1,126 @@
+asyncapi: 3.0.0
+info:
+  title: GymChat Realtime
+  version: 1.0.0
+  contact:
+    name: Equipo GymChat
+  license:
+    name: Propietaria
+  tags:
+    - name: messaging
+      description: Mensajes, lectura, presencia y moderación en tiempo real.
+  description: |
+    Canal en tiempo real de GymChat (Feature 001) sobre WebSocket + STOMP.
+    El cliente se conecta a /ws y envía el JWT en la cabecera `Authorization` del frame CONNECT
+    (Principio VI). Heartbeat STOMP 10 s (R-11).
+    El servidor envía todos los eventos a la cola privada del usuario; no hay suscripciones por
+    conversación (R-03). Los payloads se definen en gymchat-api.yaml (R-02).
+
+servers:
+  gymchat:
+    host: localhost:8080
+    pathname: /ws
+    protocol: ws
+    description: STOMP 1.2 sobre WebSocket (wss en todos los entornos salvo desarrollo local).
+
+channels:
+  sendMessage:
+    address: /app/conversations/{conversationId}/messages
+    parameters:
+      conversationId:
+        description: UUID de la conversación.
+    messages:
+      sendMessageCommand:
+        $ref: '#/components/messages/SendMessageCommand'
+
+  markRead:
+    address: /app/conversations/{conversationId}/read
+    parameters:
+      conversationId:
+        description: UUID de la conversación.
+    messages:
+      markReadCommand:
+        $ref: '#/components/messages/MarkReadCommand'
+
+  userEvents:
+    address: /user/queue/events
+    description: Eventos para el usuario autenticado, de todas sus conversaciones.
+    messages:
+      messageCreated:
+        $ref: '#/components/messages/MessageCreated'
+      receiptUpdated:
+        $ref: '#/components/messages/ReceiptUpdated'
+      presenceChanged:
+        $ref: '#/components/messages/PresenceChanged'
+      conversationChanged:
+        $ref: '#/components/messages/ConversationChanged'
+      messageHidden:
+        $ref: '#/components/messages/MessageHidden'
+
+  userErrors:
+    address: /user/queue/errors
+    description: Errores de comandos enviados por el usuario (RFC 9457).
+    messages:
+      realtimeError:
+        $ref: '#/components/messages/RealtimeError'
+
+operations:
+  sendMessage:
+    action: send
+    channel:
+      $ref: '#/channels/sendMessage'
+    summary: Envía un mensaje (texto ≤ 4.000 y/o adjunto pendiente). Idempotente por clientMessageId (FR-007, FR-011).
+    description: Envía un mensaje (texto ≤ 4.000 y/o adjunto pendiente). Idempotente por clientMessageId (FR-007, FR-011).
+  markRead:
+    action: send
+    channel:
+      $ref: '#/channels/markRead'
+    summary: Marca como leído hasta upToSeq al abrir la conversación (FR-013, D18).
+    description: Marca como leído hasta upToSeq al abrir la conversación (FR-013, D18).
+  receiveEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/userEvents'
+    summary: Mensajes nuevos, estados de lectura, presencia, cambios de conversación y moderación.
+    description: Mensajes nuevos, estados de lectura, presencia, cambios de conversación y moderación.
+  receiveErrors:
+    action: receive
+    channel:
+      $ref: '#/channels/userErrors'
+    summary: Errores de comandos en formato Problem Details (RFC 9457).
+    description: Errores de comandos en formato Problem Details (RFC 9457).
+
+components:
+  messages:
+    SendMessageCommand:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/SendMessageCommand'
+    MarkReadCommand:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/MarkReadCommand'
+    MessageCreated:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/MessageCreatedEvent'
+    ReceiptUpdated:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/ReceiptUpdatedEvent'
+    PresenceChanged:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/PresenceChangedEvent'
+    ConversationChanged:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/ConversationChangedEvent'
+    MessageHidden:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/MessageHiddenEvent'
+    RealtimeError:
+      contentType: application/json
+      payload:
+        $ref: './gymchat-api.yaml#/components/schemas/RealtimeError'

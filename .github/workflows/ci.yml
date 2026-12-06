@@ -1,0 +1,59 @@
+# T012: pipeline de CI (Constitución, "Flujo de desarrollo y puertas de calidad").
+# Orden: Spectral -> ./mvnw clean verify -> imagen Docker -> Trivy.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: chat-gym
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Spectral (OpenAPI + AsyncAPI)
+        run: npx --yes @stoplight/spectral-cli@6 lint --fail-severity=warn gymchat-contracts/src/main/resources/api/*.yaml
+
+  verify:
+    needs: contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: Build y calidad
+        run: ./mvnw -B clean verify
+      - name: Mutation testing y dependencias (PR a main)
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw -B verify -Pmutation,security -DskipITs
+
+  image:
+    needs: verify
+    if: hashFiles('chat-gym/Dockerfile') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t gymchat:${{ github.sha }} .
+      - name: Trivy
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: gymchat:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
