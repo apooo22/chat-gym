@@ -1,0 +1,847 @@
+openapi: 3.1.0
+info:
+  title: GymChat API
+  version: 1.0.0
+  description: |
+    API REST de GymChat (Feature 001). Los mensajes se envían por tiempo real (ver
+    gymchat-realtime.yaml); aquí se consultan, se gestionan grupos, adjuntos, moderación e
+    integraciones. Todos los errores usan RFC 9457 (application/problem+json).
+    El texto de los mensajes se entrega como texto plano: los clientes MUST mostrarlo sin
+    interpretar HTML ni Markdown (FR-022).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: conversations
+  - name: messages
+  - name: attachments
+  - name: announcements
+  - name: moderation
+  - name: admin
+  - name: integrations
+
+paths:
+  /conversations:
+    get:
+      tags: [conversations]
+      operationId: listConversations
+      summary: Conversaciones del usuario, por actividad reciente, con no leídos (FR-012)
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: state
+          in: query
+          schema: { $ref: '#/components/schemas/ConversationState' }
+      responses:
+        '200':
+          description: Página de conversaciones
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationPage' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/private:
+    post:
+      tags: [conversations]
+      operationId: startPrivateConversation
+      summary: Inicia o reutiliza una conversación privada (FR-001, FR-002)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartPrivateConversationRequest' }
+      responses:
+        '201':
+          description: Conversación creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+        '200':
+          description: Ya existía; se devuelve la existente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /groups:
+    post:
+      tags: [conversations]
+      operationId: createGroup
+      summary: Crea un grupo (solo STAFF/ADMIN, FR-004)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateGroupRequest' }
+      responses:
+        '201':
+          description: Grupo creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [conversations]
+      operationId: getConversation
+      summary: Detalle de una conversación (participante, o ADMIN en supervisión auditada)
+      responses:
+        '200':
+          description: Conversación
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/state:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [conversations]
+      operationId: changeConversationState
+      summary: Archiva, reactiva (STAFF/ADMIN), cierra o reabre (ADMIN) (FR-024)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeStateRequest' }
+      responses:
+        '200':
+          description: Nuevo estado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationSummary' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/participants:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [conversations]
+      operationId: listParticipants
+      summary: Participantes con presencia (FR-006, FR-014)
+      responses:
+        '200':
+          description: Participantes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Participant' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [conversations]
+      operationId: addParticipants
+      summary: Añade participantes a un grupo (STAFF/ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddParticipantsRequest' }
+      responses:
+        '204': { description: Añadidos }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/participants/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [moderation]
+      operationId: expelParticipant
+      summary: Expulsa a un participante de un grupo (STAFF/ADMIN, D16, D17)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '204': { description: Expulsado }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [conversations]
+      operationId: leaveGroup
+      summary: Abandona un grupo (no el canal de avisos, FR-005)
+      responses:
+        '204': { description: Abandonado }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [messages]
+      operationId: getHistory
+      summary: Historial paginado por cursor (FR-009, FR-010, FR-019)
+      parameters:
+        - name: before
+          in: query
+          description: Cursor opaco; devuelve mensajes anteriores.
+          schema: { type: string }
+        - name: after
+          in: query
+          description: Cursor opaco; devuelve mensajes posteriores.
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de mensajes en orden ascendente de seq
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/messages/{messageId}/receipts:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [messages]
+      operationId: getReadReceipts
+      summary: Estado de lectura por destinatario (FR-013)
+      responses:
+        '200':
+          description: Estados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReadReceipt' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /conversations/{conversationId}/attachments:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [attachments]
+      operationId: uploadAttachment
+      summary: Sube un adjunto pendiente (JPG/PNG ≤ 5 MB, PDF ≤ 10 MB, FR-028)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+      responses:
+        '201':
+          description: Adjunto pendiente; se referencia al enviar el mensaje
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /attachments/{attachmentId}/content:
+    parameters:
+      - name: attachmentId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [attachments]
+      operationId: downloadAttachment
+      summary: Descarga el adjunto (solo quien ve la conversación)
+      responses:
+        '200':
+          description: Contenido
+          content:
+            image/jpeg: { schema: { type: string, contentMediaType: image/jpeg } }
+            image/png: { schema: { type: string, contentMediaType: image/png } }
+            application/pdf: { schema: { type: string, contentMediaType: application/pdf } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /announcements:
+    get:
+      tags: [announcements]
+      operationId: listAnnouncements
+      summary: Anuncios del canal de avisos (todos los usuarios)
+      parameters:
+        - name: before
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de anuncios
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [announcements]
+      operationId: publishAnnouncement
+      summary: Publica un anuncio (solo STAFF/ADMIN, FR-015)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageCommand' }
+      responses:
+        '201':
+          description: Anuncio publicado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /messages/{messageId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    post:
+      tags: [moderation]
+      operationId: reportMessage
+      summary: Reporta un mensaje (participante no bloqueado, FR-025)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '201':
+          description: Reporte creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /moderation/reports:
+    get:
+      tags: [moderation]
+      operationId: listReports
+      summary: Reportes para revisar (STAFF/ADMIN)
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ReportStatus' }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de reportes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportPage' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /moderation/reports/{reportId}/review:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [moderation]
+      operationId: reviewReport
+      summary: Resuelve un reporte (STAFF/ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewReportRequest' }
+      responses:
+        '200':
+          description: Reporte revisado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Report' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /moderation/messages/{messageId}/hide:
+    parameters:
+      - $ref: '#/components/parameters/MessageId'
+    post:
+      tags: [moderation]
+      operationId: hideMessage
+      summary: Oculta un mensaje (STAFF/ADMIN, FR-016)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReasonRequest' }
+      responses:
+        '204': { description: Oculto }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /moderation/blocks:
+    post:
+      tags: [moderation]
+      operationId: blockUser
+      summary: Bloquea a un usuario en solo lectura (STAFF/ADMIN, FR-027)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlockUserRequest' }
+      responses:
+        '201':
+          description: Bloqueo creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserBlock' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /moderation/blocks/{blockId}:
+    parameters:
+      - name: blockId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [moderation]
+      operationId: unblockUser
+      summary: Levanta un bloqueo (STAFF/ADMIN)
+      responses:
+        '204': { description: Levantado }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /admin/data-erasure-requests:
+    post:
+      tags: [admin]
+      operationId: eraseUserData
+      summary: Ejecuta una supresión de datos de un titular (ADMIN, FR-021)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DataErasureRequest' }
+      responses:
+        '202': { description: Supresión ejecutada y auditada }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /integrations/users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    put:
+      tags: [integrations]
+      operationId: syncGymUser
+      summary: Alta o actualización de un usuario desde el sistema del gimnasio
+      security:
+        - integrationAuth: [gymchat.integration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GymUserSync' }
+      responses:
+        '204': { description: Sincronizado (idempotente por eventId) }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /integrations/trainer-relationships/{trainerId}/{memberId}:
+    parameters:
+      - name: trainerId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: memberId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: eventId
+        in: query
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [integrations]
+      operationId: activateTrainerRelationship
+      security:
+        - integrationAuth: [gymchat.integration]
+      responses:
+        '204': { description: Relación activa }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [integrations]
+      operationId: endTrainerRelationship
+      security:
+        - integrationAuth: [gymchat.integration]
+      responses:
+        '204': { description: Relación terminada }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /integrations/class-enrollments:
+    post:
+      tags: [integrations]
+      operationId: syncClassEnrollment
+      summary: Inscripción o cancelación de un socio en una clase (FR-026)
+      security:
+        - integrationAuth: [gymchat.integration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassEnrollmentEvent' }
+      responses:
+        '204': { description: Procesado (idempotente por eventId) }
+        default: { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    integrationAuth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://idp.example/realms/gymchat/protocol/openid-connect/token
+          scopes:
+            gymchat.integration: Sincronización desde el sistema del gimnasio
+
+  parameters:
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Role:
+      type: string
+      enum: [MEMBER, TRAINER, STAFF, ADMIN]
+    ConversationKind:
+      type: string
+      enum: [PRIVATE, GROUP]
+    GroupType:
+      type: string
+      enum: [CLASS, PROGRAM, CHALLENGE, EVENT, INSTITUTIONAL]
+    ConversationState:
+      type: string
+      enum: [ACTIVE, ARCHIVED, CLOSED]
+    DeliveryStatus:
+      type: string
+      enum: [ENVIADO, ENTREGADO, LEIDO]
+    Presence:
+      type: string
+      enum: [ONLINE, OFFLINE]
+    MessageVisibility:
+      type: string
+      enum: [VISIBLE, HIDDEN, ERASED]
+    ReportStatus:
+      type: string
+      enum: [PENDING, REVIEWED]
+
+    StartPrivateConversationRequest:
+      type: object
+      required: [counterpartUserId]
+      properties:
+        counterpartUserId:
+          type: string
+          description: Entrenador, empleado de recepción o socio, según quién inicia (FR-001).
+
+    CreateGroupRequest:
+      type: object
+      required: [groupType, name]
+      properties:
+        groupType:
+          $ref: '#/components/schemas/GroupType'
+        name: { type: string, minLength: 1, maxLength: 100 }
+        classRef:
+          type: string
+          description: Obligatorio si groupType es CLASS.
+        participantIds:
+          type: array
+          items: { type: string }
+
+    AddParticipantsRequest:
+      type: object
+      required: [userIds]
+      properties:
+        userIds:
+          type: array
+          minItems: 1
+          items: { type: string }
+
+    ReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+
+    ChangeStateRequest:
+      type: object
+      required: [targetState, reason]
+      properties:
+        targetState: { $ref: '#/components/schemas/ConversationState' }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+
+    ConversationSummary:
+      type: object
+      required: [id, kind, state, unreadCount]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/ConversationKind' }
+        groupType: { $ref: '#/components/schemas/GroupType' }
+        name: { type: string }
+        state: { $ref: '#/components/schemas/ConversationState' }
+        unreadCount: { type: integer, minimum: 0 }
+        lastMessageAt: { type: string, format: date-time }
+        canWrite:
+          type: boolean
+          description: false si archivada/cerrada, si el usuario salió, está bloqueado o es el canal de avisos sin rol de publicación.
+
+    ConversationPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ConversationSummary' }
+        nextCursor: { type: string }
+
+    Participant:
+      type: object
+      required: [userId, displayName, role, presence, active]
+      properties:
+        userId: { type: string }
+        displayName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        presence: { $ref: '#/components/schemas/Presence' }
+        active:
+          type: boolean
+          description: false si abandonó o fue expulsado.
+
+    SendMessageCommand:
+      type: object
+      required: [clientMessageId]
+      description: Al menos uno de text o attachmentId (FR-007).
+      properties:
+        clientMessageId: { type: string, format: uuid }
+        text: { type: string, maxLength: 4000 }
+        attachmentId: { type: string, format: uuid }
+
+    Attachment:
+      type: object
+      required: [id, mediaType, fileName, sizeBytes]
+      properties:
+        id: { type: string, format: uuid }
+        mediaType:
+          type: string
+          enum: [image/jpeg, image/png, application/pdf]
+        fileName: { type: string, maxLength: 255 }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+
+    Message:
+      type: object
+      required: [id, conversationId, seq, authorId, sentAt, visibility]
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        seq: { type: integer, format: int64, minimum: 1 }
+        authorId: { type: string }
+        clientMessageId: { type: string, format: uuid }
+        text:
+          type: string
+          maxLength: 4000
+          description: Ausente si visibility no es VISIBLE.
+        attachment: { $ref: '#/components/schemas/Attachment' }
+        sentAt: { type: string, format: date-time }
+        visibility: { $ref: '#/components/schemas/MessageVisibility' }
+
+    MessagePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+        previousCursor: { type: string }
+        nextCursor: { type: string }
+
+    ReadReceipt:
+      type: object
+      required: [userId, status]
+      properties:
+        userId: { type: string }
+        status: { $ref: '#/components/schemas/DeliveryStatus' }
+
+    Report:
+      type: object
+      required: [id, messageId, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        messageId: { type: string, format: uuid }
+        reason: { type: string }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+        resolution:
+          type: string
+          enum: [HIDDEN, NO_ACTION]
+        createdAt: { type: string, format: date-time }
+
+    ReportPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Report' }
+        nextCursor: { type: string }
+
+    ReviewReportRequest:
+      type: object
+      required: [resolution, reason]
+      properties:
+        resolution:
+          type: string
+          enum: [HIDDEN, NO_ACTION]
+        reason: { type: string, minLength: 1, maxLength: 500 }
+
+    BlockUserRequest:
+      type: object
+      required: [userId, reason]
+      properties:
+        userId: { type: string }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        endsAt:
+          type: string
+          format: date-time
+          description: Ausente = indefinido.
+
+    UserBlock:
+      type: object
+      required: [id, userId, startsAt]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+
+    DataErasureRequest:
+      type: object
+      required: [userId, reason]
+      properties:
+        userId: { type: string }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+
+    GymUserSync:
+      type: object
+      required: [eventId, displayName, role, active]
+      properties:
+        eventId: { type: string, format: uuid }
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+
+    ClassEnrollmentEvent:
+      type: object
+      required: [eventId, classRef, className, memberId, action]
+      properties:
+        eventId: { type: string, format: uuid }
+        classRef: { type: string }
+        className: { type: string, maxLength: 100 }
+        memberId: { type: string }
+        action:
+          type: string
+          enum: [ENROLLED, CANCELLED]
+
+    # ---- Payloads de tiempo real (referenciados por gymchat-realtime.yaml, R-02) ----
+    MarkReadCommand:
+      type: object
+      required: [upToSeq]
+      properties:
+        upToSeq: { type: integer, format: int64, minimum: 1 }
+
+    MessageCreatedEvent:
+      type: object
+      required: [type, message]
+      properties:
+        type: { const: MESSAGE_CREATED }
+        message: { $ref: '#/components/schemas/Message' }
+
+    ReceiptUpdatedEvent:
+      type: object
+      required: [type, conversationId, userId, deliveredUpToSeq, readUpToSeq]
+      properties:
+        type: { const: RECEIPT_UPDATED }
+        conversationId: { type: string, format: uuid }
+        userId: { type: string }
+        deliveredUpToSeq: { type: integer, format: int64 }
+        readUpToSeq: { type: integer, format: int64 }
+
+    PresenceChangedEvent:
+      type: object
+      required: [type, userId, presence]
+      properties:
+        type: { const: PRESENCE_CHANGED }
+        userId: { type: string }
+        presence: { $ref: '#/components/schemas/Presence' }
+
+    ConversationChangedEvent:
+      type: object
+      required: [type, conversation]
+      description: Creación, cambio de estado, alta o baja de participante.
+      properties:
+        type: { const: CONVERSATION_CHANGED }
+        conversation: { $ref: '#/components/schemas/ConversationSummary' }
+
+    MessageHiddenEvent:
+      type: object
+      required: [type, conversationId, messageId]
+      properties:
+        type: { const: MESSAGE_HIDDEN }
+        conversationId: { type: string, format: uuid }
+        messageId: { type: string, format: uuid }
+
+    RealtimeError:
+      type: object
+      required: [problem]
+      properties:
+        clientMessageId: { type: string, format: uuid }
+        problem: { $ref: '#/components/schemas/Problem' }
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          examples:
+            - /problems/pair-not-allowed
+            - /problems/conversation-archived
+            - /problems/user-blocked
+            - /problems/attachment-invalid
+            - /problems/rate-limited
+            - /problems/forbidden
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        correlationId: { type: string }
